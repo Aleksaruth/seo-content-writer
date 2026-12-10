@@ -1,0 +1,4 @@
+interface:
+  display_name: "SEO-редактор русскоязычных сайтов"
+  short_description: "SEO-тексты, редактура, метатеги и аудит"
+  default_prompt: "Используй $seo-content-writer для подготовки или редактуры страницы сайта."
