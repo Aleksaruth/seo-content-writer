@@ -53,9 +53,13 @@ def run_suite(cases, mode, executable, timeout, max_per_turn):
             prompt = intro + "\n" + "\n".join(f"{r['id']}: {r['request']}" for r in batch)
             if mode == "context" and batch[0]["mode"] != "none":
                 context = [("SKILL.md", (HERE.parent / "SKILL.md").read_text(encoding="utf-8"))]
+                example_modules = {r["example_module"] for r in batch if "example_module" in r}
+                example_paths = {"README.md", *(f"{name}.md" for name in example_modules)}
                 for folder in ("references", "assets"):
                     context.extend((p.relative_to(HERE.parent).as_posix(), p.read_text(encoding="utf-8"))
-                                   for p in sorted((HERE.parent / folder).rglob("*.md")))
+                                   for p in sorted((HERE.parent / folder).rglob("*.md"))
+                                   if p.parent.name != "writing-examples"
+                                   or (example_modules and p.name in example_paths))
                 prompt += ("\nУчитывай приложенные исходные файлы навыка как редакционный стандарт. "
                            "Фикстуры проекта используй только как источники.\n")
                 prompt += "\n".join(f"<skill-file path='{p}'>\n{body}\n</skill-file>" for p, body in context)
@@ -63,6 +67,8 @@ def run_suite(cases, mode, executable, timeout, max_per_turn):
             args = [executable, "-a", "never", "exec", "--ephemeral", "--skip-git-repo-check",
                     "-s", "read-only", "--ignore-user-config", "--json", "--cd", str(workspace), "-"]
             report = {"cases": [x["id"] for x in batch], "mode": mode}
+            if mode == "context" and batch[0]["mode"] != "none":
+                report["context_files"] = [p for p, _ in context]
             try:
                 process = subprocess.run(args, input=prompt, capture_output=True, encoding="utf-8",
                                          errors="replace", timeout=timeout)
